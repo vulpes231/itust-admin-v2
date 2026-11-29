@@ -167,7 +167,7 @@ const AllPositions = ({ positions }) => {
       },
       {
         header: "Asset",
-        accessorKey: "asset.name",
+        accessorKey: "asset.symbol",
         enableColumnFilter: false,
         cell: (cell) => (
           <>

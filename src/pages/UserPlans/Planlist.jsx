@@ -20,16 +20,18 @@ import {
   PlanStatus,
   StartDate,
 } from "./UserplanCol";
+import EditPlanModal from "../EditUser/EditPlanModal";
 
 const Planlist = ({ plans = [] }) => {
   const navigate = useNavigate();
 
   const [searchUser, setSearchUser] = useState("");
+  const [selectedPlan, setSelectedPlan] = useState("");
+  const [editPlanModal, setEditPlanModal] = useState(false);
   const [statusFilter, setStatusFilter] = useState(
     () => sessionStorage.getItem("currentPlansStatusFilter") || "all",
   );
 
-  // Filters currently applied to the table.
   const [appliedSearch, setAppliedSearch] = useState("");
   const [appliedStatus, setAppliedStatus] = useState(statusFilter);
 
@@ -90,6 +92,11 @@ const Planlist = ({ plans = [] }) => {
 
         // Connect your close-plan API mutation here.
         console.log("Close plan:", plan._id, plan);
+        break;
+      case "edit":
+        if (plan.status !== "active") return;
+        setSelectedPlan(plan);
+        setEditPlanModal(true);
         break;
 
       default:
@@ -168,6 +175,7 @@ const Planlist = ({ plans = [] }) => {
             >
               <option value="">Select Option</option>
               <option value="view">View</option>
+              {plan.status === "active" && <option value="edit">Edit</option>}
               {plan.status === "active" && <option value="close">Close</option>}
             </Input>
           );
@@ -244,6 +252,16 @@ const Planlist = ({ plans = [] }) => {
           </CardBody>
         </Card>
       </Col>
+      {editPlanModal && (
+        <EditPlanModal
+          plan={selectedPlan}
+          isOpen={editPlanModal}
+          onClose={() => {
+            setSelectedPlan("");
+            setEditPlanModal(false);
+          }}
+        />
+      )}
     </React.Fragment>
   );
 };

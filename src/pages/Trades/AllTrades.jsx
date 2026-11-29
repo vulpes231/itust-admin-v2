@@ -205,7 +205,7 @@ const AllTrades = ({ tradeList }) => {
 
       {
         header: "Asset",
-        accessorKey: "asset.name",
+        accessorKey: "asset.symbol",
         enableColumnFilter: false,
         cell: (cell) => (
           <div className="d-flex align-items-center">
@@ -264,7 +264,7 @@ const AllTrades = ({ tradeList }) => {
 
       {
         header: "Account",
-        accessorKey: "wallet.name",
+        accessorKey: "wallet.slug",
         enableColumnFilter: false,
         cell: (cell) => {
           return (

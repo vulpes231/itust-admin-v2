@@ -161,7 +161,7 @@ const Profile = ({ user, accounts }) => {
               </span>
             </span>
             <span className="fw-bold fs-20">
-              {numeral(cash?.balance.available).format("$0,0.00")}
+              {numeral(cash?.balance.total).format("$0,0.00")}
             </span>
           </Col>
         </Row>
@@ -186,7 +186,7 @@ const Profile = ({ user, accounts }) => {
               </span>
             </span>
             <span className="fw-bold fs-20">
-              {numeral(brokerage?.balance?.available).format("$0,0.00")}
+              {numeral(brokerage?.balance?.total).format("$0,0.00")}
             </span>
           </Col>
         </Row>
@@ -211,7 +211,7 @@ const Profile = ({ user, accounts }) => {
               </span>
             </span>
             <span className="fw-bold fs-20">
-              {numeral(auto?.balance?.available).format("$0,0.00")}
+              {numeral(auto?.balance?.total).format("$0,0.00")}
             </span>
           </Col>
         </Row>
