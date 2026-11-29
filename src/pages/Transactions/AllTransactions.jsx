@@ -68,7 +68,6 @@ const AllTransactions = ({ transactionList }) => {
       transactions = transactions.filter((trnx) => trnx.account === acctFilter);
     }
 
-    // User name / email
     if (searchUser.trim() !== "") {
       const search = searchUser.trim().toLowerCase();
 
@@ -88,7 +87,7 @@ const AllTransactions = ({ transactionList }) => {
     setRowId(id);
     setRowData(transaction);
     setAction(e.target.value);
-    if (showModal) {
+    if (!showModal) {
       setShowModal(true);
     }
     if (action === "set") {
