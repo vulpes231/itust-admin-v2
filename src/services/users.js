@@ -2,11 +2,21 @@ import { APIClient } from "../helpers/api_helper";
 
 const api = new APIClient();
 
-export async function getAllUsers() {
+export async function getAllUsers(params = {}) {
   try {
-    const res = await api.get("/manageuser");
-    // console.log(res.data);
-    return res.data;
+    const res = await api.get("/manageuser", {
+      params: {
+        page: params.page || 1,
+        limit: params.limit || 10,
+        sort_by: params.sortBy || "createdAt",
+        sort_order: params.sortOrder || "desc",
+        search: params.search || "",
+      },
+    });
+
+    // console.log(res.pagination);
+
+    return { data: res.data, pagination: res.pagination };
   } catch (error) {
     const errMsg = error.response?.data?.message || error?.message;
     throw Error(errMsg);

@@ -2,14 +2,25 @@ import { APIClient } from "../helpers/api_helper";
 
 const api = new APIClient();
 
-export async function getAllTrades() {
+export async function getAllTrades(params = {}) {
   try {
-    console.log("fetching trades");
-    const res = await api.get("/managetrade");
-    console.log(res.data);
-    return res.data;
+    const res = await api.get("/managetrade", {
+      params: {
+        page: params.page || 1,
+        limit: params.limit || 10,
+        sortBy: params.sortBy || "createdAt",
+        sortOrder: params.sortOrder || "desc",
+        status: params.status || "",
+        walletName: params.walletName || "",
+        userId: params.userId || "",
+        search: params.search || "",
+      },
+    });
+
+    return { data: res.data, pagination: res.pagination };
   } catch (error) {
-    const errMsg = error;
+    const errMsg = error.response?.data?.message || error.message;
+
     throw Error(errMsg);
   }
 }

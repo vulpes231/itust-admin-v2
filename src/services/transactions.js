@@ -2,13 +2,25 @@ import { APIClient } from "../helpers/api_helper";
 
 const api = new APIClient();
 
-export async function getAllTransactions() {
+export async function getAllTransactions(params = {}) {
   try {
-    const res = await api.get("/managetrans");
-    // console.log(res.data);
-    return res.data;
+    const res = await api.get("/managetrans", {
+      params: {
+        page: params.page || 1,
+        limit: params.limit || 10,
+        sortBy: params.sortBy || "createdAt",
+        sortOrder: params.sortOrder || "desc",
+        type: params.type || "",
+        status: params.status || "",
+        account: params.account || "",
+        search: params.search || "",
+      },
+    });
+
+    return { data: res.data, pagination: res.pagination };
   } catch (error) {
-    const errMsg = error;
+    const errMsg = error.response?.data?.message || error.message;
+
     throw Error(errMsg);
   }
 }

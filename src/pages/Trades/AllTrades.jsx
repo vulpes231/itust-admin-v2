@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+// import React, { useEffect, useMemo, useState } from "react";
 
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Select from "react-select";
+
 import {
   Button,
   Card,
@@ -12,42 +14,67 @@ import {
   Row,
 } from "reactstrap";
 
-import { Type, Quantity, OrderValue, Roi, Amount } from "./TradeCol";
-
-import TableContainer from "../../Components/Common/TableContainer";
-
+import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
+import numeral from "numeral";
+
+import { Type, Quantity, OrderValue, Amount } from "./TradeCol";
+import TableContainer from "../../Components/Common/TableContainer";
 
 import CreateTrade from "./CreateTrade";
 import TradeModal from "./TradeModal";
 import DeleteTradeModal from "./DeleteTradeModal";
 
-import { useQuery } from "@tanstack/react-query";
 import { getAllUsers } from "../../services/users";
-import numeral from "numeral";
 import { getAllTrades } from "../../services/trades";
 import { getAccessToken } from "../../helpers/api_helper";
 
-const AllTrades = ({ tradeList }) => {
+const AllTrades = () => {
   const navigate = useNavigate();
   const token = getAccessToken();
 
-  const { data: users = [] } = useQuery({
+  // Fetch users for the user filter
+  const { data: usersResponse } = useQuery({
     queryKey: ["users"],
     queryFn: getAllUsers,
-  });
-
-  const { data: trades } = useQuery({
-    queryKey: ["trades"],
-    queryFn: getAllTrades,
     enabled: !!token,
   });
 
-  const userOptions = useMemo(() => {
-    if (!users?.length) {
-      return [];
-    }
+  const users = Array.isArray(usersResponse)
+    ? usersResponse
+    : usersResponse?.data || [];
 
+  // Persisted filters
+  const [statusFilter, setStatusFilter] = useState(
+    () => sessionStorage.getItem("currentTradeStatusFilter") || "open",
+  );
+
+  const [acctFilter, setAcctFilter] = useState(
+    () => sessionStorage.getItem("currentTradeAccountFilter") || "all",
+  );
+
+  const [userFilter, setUserFilter] = useState(
+    () => sessionStorage.getItem("currentUserFilter") || "",
+  );
+
+  // Server-side table query parameters
+  const [queryParams, setQueryParams] = useState({
+    page: 1,
+    limit: 50,
+    sortBy: "createdAt",
+    sortOrder: "desc",
+    search: "",
+  });
+
+  // Modal state
+  const [action, setAction] = useState("");
+  const [rowId, setRowId] = useState("");
+  const [rowData, setRowData] = useState("");
+  const [showModal, setShowModal] = useState(false);
+  const [createTradeModal, setCreateTradeModal] = useState(false);
+
+  // Build user filter options
+  const userOptions = useMemo(() => {
     return users.map((user) => ({
       value: user._id,
       label: `${user?.personalInfo?.username || "Unknown User"}${
@@ -56,55 +83,102 @@ const AllTrades = ({ tradeList }) => {
     }));
   }, [users]);
 
-  const [action, setAction] = useState("");
-  const [rowId, setRowId] = useState("");
-  const [rowData, setRowData] = useState("");
-  const [showModal, setShowModal] = useState(false);
-  const [createTradeModal, setCreateTradeModal] = useState(false);
+  // Persist filters
+  useEffect(() => {
+    sessionStorage.setItem("currentTradeStatusFilter", statusFilter);
+    sessionStorage.setItem("currentTradeAccountFilter", acctFilter);
+    sessionStorage.setItem("currentUserFilter", userFilter);
+  }, [statusFilter, acctFilter, userFilter]);
 
-  // const [selectedUserId, setSelectedUserId] = useState("");
-
-  const [statusFilter, setStatusFilter] = useState(() => {
-    return sessionStorage.getItem("currentTradeStatusFilter") || "open";
+  // Fetch paginated trades
+  const {
+    data: tradesResponse,
+    isPending,
+    isFetching,
+    error,
+  } = useQuery({
+    queryKey: ["trades", queryParams, statusFilter, acctFilter, userFilter],
+    queryFn: () =>
+      getAllTrades({
+        ...queryParams,
+        status: statusFilter === "all" ? "" : statusFilter,
+        walletName: acctFilter === "all" ? "" : acctFilter,
+        userId: userFilter,
+      }),
+    enabled: !!token,
+    placeholderData: (previousData) => previousData,
   });
 
-  const [acctFilter, setAcctFilter] = useState(() => {
-    return sessionStorage.getItem("currentTradeAccountFilter") || "all";
-  });
+  // console.log(tradesResponse);
 
-  const [userFilter, setUserFilter] = useState(() => {
-    return sessionStorage.getItem("currentUserFilter") || "";
-  });
-  /**
-   * Filter trades
-   */
-  const filteredTrades = useMemo(() => {
-    if (!trades) {
-      return [];
-    }
+  const trades = tradesResponse?.data || [];
+  const pagination = tradesResponse?.pagination;
 
-    let myTrades;
+  // Table callbacks
+  const handlePaginationChange = useCallback(({ page, limit }) => {
+    setQueryParams((prev) => {
+      if (prev.page === page && prev.limit === limit) {
+        return prev;
+      }
 
-    // Status filter
-    if (statusFilter !== "all" && statusFilter !== "") {
-      myTrades = trades.filter((trd) => trd.status === statusFilter);
-    }
+      return {
+        ...prev,
+        page,
+        limit,
+      };
+    });
+  }, []);
 
-    // Account filter
-    if (acctFilter !== "all" && acctFilter !== "") {
-      myTrades = trades.filter((trd) => trd.wallet?.name === acctFilter);
-    }
+  const handleSortingChange = useCallback(({ sortBy, sortOrder }) => {
+    setQueryParams((prev) => {
+      if (
+        prev.sortBy === sortBy &&
+        prev.sortOrder === sortOrder &&
+        prev.page === 1
+      ) {
+        return prev;
+      }
 
-    // User filter
-    if (userFilter) {
-      myTrades = trades.filter((trd) => trd.userId === userFilter);
-    }
+      return {
+        ...prev,
+        page: 1,
+        sortBy,
+        sortOrder,
+      };
+    });
+  }, []);
 
-    return myTrades;
-  }, [trades, statusFilter, acctFilter, userFilter]);
+  const handleSearchChange = useCallback((search) => {
+    setQueryParams((prev) => {
+      if (prev.search === search && prev.page === 1) {
+        return prev;
+      }
 
-  // console.log(filteredTrades);
+      return {
+        ...prev,
+        page: 1,
+        search,
+      };
+    });
+  }, []);
 
+  // Filter handlers
+  const handleStatusChange = (value) => {
+    setStatusFilter(value);
+    setQueryParams((prev) => ({ ...prev, page: 1 }));
+  };
+
+  const handleAccountChange = (value) => {
+    setAcctFilter(value);
+    setQueryParams((prev) => ({ ...prev, page: 1 }));
+  };
+
+  const handleUserChange = (value) => {
+    setUserFilter(value);
+    setQueryParams((prev) => ({ ...prev, page: 1 }));
+  };
+
+  // Modal handlers
   const openCreateTradeModal = () => {
     setCreateTradeModal(true);
   };
@@ -114,10 +188,14 @@ const AllTrades = ({ tradeList }) => {
   };
 
   const handleAction = (e, id, data) => {
+    const selectedAction = e.target.value;
+
+    if (!selectedAction) return;
+
     setRowId(id);
     setRowData(data);
-    setAction(e.target.value);
-    setShowModal(true);
+    setAction(selectedAction);
+    setShowModal(selectedAction === "edit");
   };
 
   const handleClose = () => {
@@ -127,45 +205,14 @@ const AllTrades = ({ tradeList }) => {
     setShowModal(false);
   };
 
-  // /**
-  //  * Find selected user
-  //  */
-  // useEffect(() => {
-  //   if (!userFIlter) {
-  //     setSelectedUserId("");
-  //     return;
-  //   }
+  const handleCloseTrade = () => {
+    setAction("");
+    setRowId("");
+    setRowData("");
+    closeCreateTradeModal();
+  };
 
-  //   if (!users || users.length === 0) {
-  //     return;
-  //   }
-
-  //   const searchValue = userFIlter.trim().toLowerCase();
-
-  //   const user = users.find((usr) => {
-  //     const email = usr?.contactInfo?.email?.toLowerCase() || "";
-
-  //     const username = usr?.personalInfo?.username?.toLowerCase() || "";
-
-  //     return email === searchValue || username === searchValue;
-  //   });
-
-  //   if (!user) {
-  //     setSelectedUserId("");
-  //     return;
-  //   }
-
-  //   setSelectedUserId(user._id);
-  // }, [userFIlter, users]);
-
-  useEffect(() => {
-    sessionStorage.setItem("currentTradeStatusFilter", statusFilter);
-
-    sessionStorage.setItem("currentTradeAccountFilter", acctFilter);
-
-    sessionStorage.setItem("currentUserFilter", userFilter);
-  }, [statusFilter, acctFilter, userFilter]);
-
+  // Table columns
   const columns = useMemo(
     () => [
       {
@@ -178,7 +225,6 @@ const AllTrades = ({ tradeList }) => {
           return <>{value ? format(new Date(value), "MMM dd, yyyy") : "-"}</>;
         },
       },
-
       {
         header: "Name",
         accessorKey: "fullname",
@@ -202,7 +248,6 @@ const AllTrades = ({ tradeList }) => {
           );
         },
       },
-
       {
         header: "Asset",
         accessorKey: "asset.symbol",
@@ -225,93 +270,65 @@ const AllTrades = ({ tradeList }) => {
           </div>
         ),
       },
-
       {
         header: "Type",
         accessorKey: "orderType",
         enableColumnFilter: false,
-        cell: (cell) => {
-          return <Type {...cell} />;
-        },
+        cell: (cell) => <Type {...cell} />,
       },
-
       {
         header: "Cost",
         accessorKey: "execution.amount",
         enableColumnFilter: false,
-        cell: (cell) => {
-          return <Amount {...cell} />;
-        },
+        cell: (cell) => <Amount {...cell} />,
       },
-
       {
         header: "Quantity",
         accessorKey: "execution.quantity",
         enableColumnFilter: false,
-        cell: (cell) => {
-          return <Quantity {...cell} />;
-        },
+        cell: (cell) => <Quantity {...cell} />,
       },
-
       {
         header: "Current Value",
         accessorKey: "performance.currentValue",
         enableColumnFilter: false,
-        cell: (cell) => {
-          return <OrderValue {...cell} />;
-        },
+        cell: (cell) => <OrderValue {...cell} />,
       },
-
       {
         header: "Account",
         accessorKey: "wallet.slug",
         enableColumnFilter: false,
-        cell: (cell) => {
-          return (
-            <div className="text-capitalize">{cell.getValue() || "-"}</div>
-          );
-        },
+        cell: (cell) => (
+          <div className="text-capitalize">{cell.getValue() || "-"}</div>
+        ),
       },
-
       {
         header: "Plan",
         accessorKey: "plan.name",
         enableColumnFilter: false,
-        cell: ({ row }) => {
-          return (
-            <div className="text-capitalize">
-              {row.original?.plan?.name || "-"}
-            </div>
-          );
-        },
+        cell: ({ row }) => (
+          <div className="text-capitalize">
+            {row.original?.plan?.name || "-"}
+          </div>
+        ),
       },
-
       {
         header: "Total Return",
         accessorKey: "performance.totalReturn",
         enableColumnFilter: false,
         cell: (cell) => {
           const totalReturn = Number(cell.getValue()) || 0;
-          const extra = Number(cell?.row?.original?.extra) || 0;
-          const leverage =
-            Number(cell?.row?.original?.execution?.leverage) || 1;
 
-          const leveragedExtra = extra * leverage;
-
-          const adjustedReturn = totalReturn; //- extra + leveragedExtra;
-
-          // return <Roi {...cell} />;
-
-          return <div>{numeral(adjustedReturn).format("$0,0.00")}</div>;
+          return <div>{numeral(totalReturn).format("$0,0.00")}</div>;
         },
       },
       {
         header: "Leverage",
         accessorKey: "execution.leverage",
         enableColumnFilter: false,
-        cell: (cell) => {
-          return <div>{cell.getValue() ? `${cell.getValue()}X` : "-"}</div>;
-        },
+        cell: (cell) => (
+          <div>{cell.getValue() ? `${cell.getValue()}X` : "-"}</div>
+        ),
       },
       {
         header: "Extra",
@@ -323,7 +340,6 @@ const AllTrades = ({ tradeList }) => {
           return <div>{numeral(extra).format("$0,0.00")}</div>;
         },
       },
-
       {
         header: "Action",
         accessorKey: "_id",
@@ -341,11 +357,8 @@ const AllTrades = ({ tradeList }) => {
                 onChange={(e) => handleAction(e, id, rowData)}
               >
                 <option value="">Select Option</option>
-
                 <option value="edit">Edit</option>
-
                 <option value="delete">Delete</option>
-
                 <option value="close">Close</option>
               </select>
             </div>
@@ -377,7 +390,6 @@ const AllTrades = ({ tradeList }) => {
           </CardHeader>
 
           <CardBody>
-            {/* Filters */}
             <Row className="g-3 align-items-center pb-4">
               <Col lg={4} md={12}>
                 <Select
@@ -389,67 +401,86 @@ const AllTrades = ({ tradeList }) => {
                     userOptions.find((option) => option.value === userFilter) ||
                     null
                   }
-                  onChange={(option) => setUserFilter(option?.value || "")}
+                  onChange={(option) => handleUserChange(option?.value || "")}
                 />
               </Col>
 
-              {/* Status filter */}
               <Col lg={3} md={4}>
                 <Input
                   type="select"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={(e) => handleStatusChange(e.target.value)}
                 >
                   <option value="all">All Status</option>
-
                   <option value="open">Open</option>
-
                   <option value="closed">Closed</option>
                 </Input>
               </Col>
 
-              {/* Account filter */}
               <Col lg={3} md={4}>
                 <Input
                   type="select"
                   value={acctFilter}
-                  onChange={(e) => setAcctFilter(e.target.value)}
+                  onChange={(e) => handleAccountChange(e.target.value)}
                 >
                   <option value="all">All Accounts</option>
-
                   <option value="cash account">Cash</option>
-
                   <option value="traditional ira">Traditional IRA</option>
-
                   <option value="automated investing">
                     Automated Investing
                   </option>
-
                   <option value="individual brokerage">Brokerage</option>
-
                   <option value="hsa">Health Savings</option>
                 </Input>
               </Col>
 
               <Col lg={2} md={4}>
-                <Button color="secondary" className="w-100">
-                  Filter
+                <Button
+                  color="secondary"
+                  className="w-100"
+                  onClick={() => {
+                    setStatusFilter("all");
+                    setAcctFilter("all");
+                    setUserFilter("");
+                    setQueryParams((prev) => ({
+                      ...prev,
+                      page: 1,
+                      search: "",
+                    }));
+                  }}
+                >
+                  Clear Filters
                 </Button>
               </Col>
             </Row>
 
+            {error && (
+              <div className="alert alert-danger">
+                {error.message || "Unable to fetch trades."}
+              </div>
+            )}
+
+            {isFetching && !isPending && (
+              <div className="text-muted small mb-2">Updating trades...</div>
+            )}
+
             <TableContainer
               columns={columns}
-              data={filteredTrades || []}
-              isGlobalFilter={false}
+              data={trades}
+              isGlobalFilter
               isAddUserList={false}
-              customPageSize={10}
+              customPageSize={queryParams.limit}
               className="custom-header-css"
               divClass="table-responsive table-card mb-1"
               tableClass="align-middle table-nowrap"
               theadClass="table-light text-muted"
               isCryptoOrdersFilter={true}
               SearchPlaceholder="Search Trades..."
+              manualPagination
+              totalItems={pagination?.totalItems || 0}
+              onServerPaginationChange={handlePaginationChange}
+              onServerSortingChange={handleSortingChange}
+              onServerSearchChange={handleSearchChange}
             />
           </CardBody>
         </Card>
@@ -489,10 +520,7 @@ const AllTrades = ({ tradeList }) => {
           orderData={rowData}
           isOpen={action === "close"}
           action={action}
-          onClose={() => {
-            setAction("");
-            closeCreateTradeModal();
-          }}
+          onClose={handleCloseTrade}
         />
       )}
     </React.Fragment>

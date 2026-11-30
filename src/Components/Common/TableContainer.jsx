@@ -3,7 +3,6 @@ import { CardBody, Col, Row, Table } from "reactstrap";
 import { Link, useSearchParams } from "react-router-dom";
 
 import {
-  // Table as ReactTable,
   useReactTable,
   getCoreRowModel,
   getFilteredRowModel,
@@ -29,10 +28,7 @@ import {
 } from "../../Components/Common/GlobalSearchFilter";
 
 // Column Filter
-const Filter = ({
-  column,
-  // table
-}) => {
+const Filter = ({ column }) => {
   const columnFilterValue = column.getFilterValue();
 
   return (
@@ -40,11 +36,12 @@ const Filter = ({
       <DebouncedInput
         type="text"
         value={columnFilterValue ?? ""}
-        onChange={(event) => column.setFilterValue(event.target.value)}
+        onChange={(value) => column.setFilterValue(value)}
         placeholder="Search..."
         className="w-36 border shadow rounded"
         list={column.id + "list"}
       />
+
       <div className="h-1" />
     </>
   );
@@ -84,19 +81,13 @@ const DebouncedInput = ({
 
 const TableContainer = ({
   columns,
-  data,
+  data = [],
   isGlobalFilter,
   isProductsFilter,
-  isCustomerFilter,
-  isOrderFilter,
   isContactsFilter,
   isCompaniesFilter,
-  isLeadsFilter,
   isCryptoOrdersFilter,
-  isInvoiceListFilter,
-  isTicketsListFilter,
   isNFTRankingFilter,
-  isTaskListFilter,
   customPageSize,
   tableClass,
   theadClass,
@@ -104,31 +95,59 @@ const TableContainer = ({
   thClass,
   divClass,
   SearchPlaceholder,
+
+  // Server-side pagination props
+  manualPagination = false,
+  totalItems = 0,
+  onServerPaginationChange,
+  onServerSortingChange,
+  onServerSearchChange,
 }) => {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const initialPage = Math.max(0, (Number(searchParams.get("page")) || 1) - 1);
+
   const [columnFilters, setColumnFilters] = useState([]);
   const [globalFilter, setGlobalFilter] = useState("");
 
-  const fuzzyFilter = (row, columnId, value, addMeta) => {
-    const itemRank = rankItem(row.getValue(columnId), value);
-    addMeta({
-      itemRank,
-    });
-    return itemRank.passed;
-  };
-
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const initialPage = Number(searchParams.get("page")) || 0;
+  const [sorting, setSorting] = useState([
+    {
+      id: "createdAt",
+      desc: true,
+    },
+  ]);
 
   const [pagination, setPagination] = useState({
     pageIndex: initialPage,
     pageSize: customPageSize || 10,
   });
 
+  // Fuzzy filtering
+  const fuzzyFilter = (row, columnId, value, addMeta) => {
+    const itemRank = rankItem(row.getValue(columnId), value);
+
+    addMeta({
+      itemRank,
+    });
+
+    return itemRank.passed;
+  };
+
+  // Table configuration
   const table = useReactTable({
     columns,
     data,
+
     autoResetPageIndex: false,
+
+    // Server-side configuration
+    manualPagination,
+    manualSorting: manualPagination,
+    manualFiltering: manualPagination,
+
+    pageCount: manualPagination
+      ? Math.ceil(totalItems / pagination.pageSize)
+      : undefined,
 
     filterFns: {
       fuzzy: fuzzyFilter,
@@ -138,11 +157,13 @@ const TableContainer = ({
       pagination,
       columnFilters,
       globalFilter,
+      sorting,
     },
 
     onPaginationChange: setPagination,
     onColumnFiltersChange: setColumnFilters,
     onGlobalFilterChange: setGlobalFilter,
+    onSortingChange: setSorting,
 
     globalFilterFn: fuzzyFilter,
 
@@ -161,30 +182,101 @@ const TableContainer = ({
     setPageIndex,
     nextPage,
     previousPage,
-    setPageSize,
     getState,
   } = table;
 
+  // Update page size when customPageSize changes
   useEffect(() => {
     if (customPageSize) {
       setPagination((prev) => ({
         ...prev,
         pageSize: customPageSize,
+        pageIndex: 0,
       }));
     }
   }, [customPageSize]);
 
+  // Synchronize URL with current page
   useEffect(() => {
     const params = new URLSearchParams(searchParams);
-    params.set("page", pagination.pageIndex);
 
-    setSearchParams(params, { replace: true });
-  }, [pagination.pageIndex]);
+    params.set("page", String(pagination.pageIndex + 1));
+
+    setSearchParams(params, {
+      replace: true,
+    });
+  }, [pagination.pageIndex, setSearchParams]);
+
+  // Notify parent when pagination changes
+  useEffect(() => {
+    if (!manualPagination) return;
+
+    onServerPaginationChange?.({
+      page: pagination.pageIndex + 1,
+      limit: pagination.pageSize,
+    });
+  }, [
+    manualPagination,
+    pagination.pageIndex,
+    pagination.pageSize,
+    onServerPaginationChange,
+  ]);
+
+  // Notify parent when sorting changes
+  useEffect(() => {
+    if (!manualPagination) return;
+
+    const currentSort = sorting[0];
+
+    onServerSortingChange?.({
+      sortBy: currentSort?.id || "createdAt",
+      sortOrder: currentSort?.desc ? "desc" : "asc",
+    });
+  }, [sorting, manualPagination, onServerSortingChange]);
+
+  // Reset pagination when sorting changes
+  useEffect(() => {
+    if (!manualPagination) return;
+
+    setPagination((prev) => {
+      if (prev.pageIndex === 0) return prev;
+
+      return {
+        ...prev,
+        pageIndex: 0,
+      };
+    });
+  }, [sorting, manualPagination]);
+
+  // Notify parent when global search changes
+  useEffect(() => {
+    if (!manualPagination) return;
+
+    onServerSearchChange?.(globalFilter);
+  }, [globalFilter, manualPagination, onServerSearchChange]);
+
+  // Reset pagination when searching
+  useEffect(() => {
+    if (!manualPagination) return;
+
+    setPagination((prev) => {
+      if (prev.pageIndex === 0) return prev;
+
+      return {
+        ...prev,
+        pageIndex: 0,
+      };
+    });
+  }, [globalFilter, manualPagination]);
 
   const { pageIndex, pageSize } = pagination;
 
-  const totalPages = getPageOptions().length;
+  // Total pages
+  const totalPages = manualPagination
+    ? Math.ceil(totalItems / pageSize)
+    : getPageOptions().length;
 
+  // Pagination display
   const visiblePages = [];
 
   for (
@@ -195,15 +287,32 @@ const TableContainer = ({
     visiblePages.push(i);
   }
 
-  // console.log(searchParams.get("page"));
-  // console.log(initialPage);
-  // console.log(pagination.pageIndex);
+  // Result count
+  const resultCount = manualPagination
+    ? totalItems
+    : table.getFilteredRowModel().rows.length;
+
+  const showingFrom = resultCount === 0 ? 0 : pageIndex * pageSize + 1;
+
+  const showingTo = manualPagination
+    ? Math.min((pageIndex + 1) * pageSize, totalItems)
+    : Math.min((pageIndex + 1) * pageSize, resultCount);
+
+  // Handle empty page if data changes
+  useEffect(() => {
+    if (!manualPagination || totalPages === 0) return;
+
+    if (pageIndex >= totalPages) {
+      setPageIndex(totalPages - 1);
+    }
+  }, [manualPagination, totalPages, pageIndex, setPageIndex]);
+
   return (
     <Fragment>
       {isGlobalFilter && (
         <Row className="mb-3">
           <CardBody className="border border-dashed border-end-0 border-start-0">
-            <form>
+            <form onSubmit={(e) => e.preventDefault()}>
               <Row>
                 <Col sm={5}>
                   <div
@@ -221,6 +330,7 @@ const TableContainer = ({
                       onChange={(value) => setGlobalFilter(value)}
                       placeholder={SearchPlaceholder}
                     />
+
                     <i className="bx bx-search-alt search-icon"></i>
                   </div>
                 </Col>
@@ -251,13 +361,16 @@ const TableContainer = ({
                           header.column.columnDef.header,
                           header.getContext(),
                         )}
+
                         {{
                           asc: " ",
                           desc: " ",
                         }[header.column.getIsSorted()] ?? null}
-                        {header.column.getCanFilter() ? (
+
+                        {/* Disable local column filters in server mode */}
+                        {!manualPagination && header.column.getCanFilter() ? (
                           <div>
-                            <Filter column={header.column} table={table} />
+                            <Filter column={header.column} />
                           </div>
                         ) : null}
                       </React.Fragment>
@@ -269,22 +382,26 @@ const TableContainer = ({
           </thead>
 
           <tbody>
-            {getRowModel().rows.map((row) => {
-              return (
+            {getRowModel().rows.length > 0 ? (
+              getRowModel().rows.map((row) => (
                 <tr key={row.id}>
-                  {row.getVisibleCells().map((cell) => {
-                    return (
-                      <td key={cell.id}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </td>
-                    );
-                  })}
+                  {row.getVisibleCells().map((cell) => (
+                    <td key={cell.id}>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </td>
+                  ))}
                 </tr>
-              );
-            })}
+              ))
+            ) : (
+              <tr>
+                <td colSpan={columns.length} className="text-center py-4">
+                  No records found.
+                </td>
+              </tr>
+            )}
           </tbody>
         </Table>
       </div>
@@ -292,92 +409,114 @@ const TableContainer = ({
       <Row className="align-items-center mt-2 g-3 text-center text-sm-start">
         <div className="col-sm">
           <div className="text-muted d-flex align-items-center gap-1">
-            <span>Showing</span> {pageIndex * pageSize + 1} -
-            {Math.min((pageIndex + 1) * pageSize, data.length)}
-            <span>of</span> {data.length} <span>results</span>
+            <span>Showing</span>
+            {showingFrom} - {showingTo}
+            <span>of</span>
+            {resultCount}
+            <span>results</span>
           </div>
         </div>
+
         <div className="col-sm-auto">
           <ul className="pagination pagination-separated pagination-md justify-content-center justify-content-sm-start mb-0">
+            {/* Previous */}
             <li
               className={
                 !getCanPreviousPage() ? "page-item disabled" : "page-item"
               }
             >
-              <Link to="#" className="page-link" onClick={previousPage}>
+              <Link
+                to="#"
+                className="page-link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  previousPage();
+                }}
+              >
                 Previous
               </Link>
             </li>
-            {/* {getPageOptions().map((item, key) => (
-              <React.Fragment key={key}>
-                <li className="page-item">
-                  <Link
-                    to="#"
-                    className={
-                      getState().pagination.pageIndex === item
-                        ? "page-link active"
-                        : "page-link"
-                    }
-                    onClick={() => setPageIndex(item)}
-                  >
-                    {item + 1}
-                  </Link>
-                </li>
-              </React.Fragment>
-            ))} */}
 
-            <li className="page-item">
-              <Link
-                className={pageIndex === 0 ? "page-link active" : "page-link"}
-                onClick={() => setPageIndex(0)}
-              >
-                1
-              </Link>
-            </li>
+            {/* First page */}
+            {totalPages > 0 && (
+              <li className="page-item">
+                <Link
+                  to="#"
+                  className={pageIndex === 0 ? "page-link active" : "page-link"}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setPageIndex(0);
+                  }}
+                >
+                  1
+                </Link>
+              </li>
+            )}
 
+            {/* Left ellipsis */}
             {pageIndex > 3 && (
               <li className="page-item disabled">
                 <span className="page-link">...</span>
               </li>
             )}
 
+            {/* Visible middle pages */}
             {visiblePages.map((page) => (
               <li className="page-item" key={page}>
                 <Link
+                  to="#"
                   className={
                     pageIndex === page ? "page-link active" : "page-link"
                   }
-                  onClick={() => setPageIndex(page)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setPageIndex(page);
+                  }}
                 >
                   {page + 1}
                 </Link>
               </li>
             ))}
 
+            {/* Right ellipsis */}
             {pageIndex < totalPages - 4 && (
               <li className="page-item disabled">
                 <span className="page-link">...</span>
               </li>
             )}
 
+            {/* Last page */}
             {totalPages > 1 && (
               <li className="page-item">
                 <Link
+                  to="#"
                   className={
                     pageIndex === totalPages - 1
                       ? "page-link active"
                       : "page-link"
                   }
-                  onClick={() => setPageIndex(totalPages - 1)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setPageIndex(totalPages - 1);
+                  }}
                 >
                   {totalPages}
                 </Link>
               </li>
             )}
+
+            {/* Next */}
             <li
               className={!getCanNextPage() ? "page-item disabled" : "page-item"}
             >
-              <Link to="#" className="page-link" onClick={nextPage}>
+              <Link
+                to="#"
+                className="page-link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  nextPage();
+                }}
+              >
                 Next
               </Link>
             </li>
