@@ -23,6 +23,8 @@ const TradeForm = ({ onClose, action, orderData }) => {
     enabled: !!tk,
   });
 
+  // cl
+
   return (
     <React.Fragment>
       <Row className="mb-4">
@@ -45,12 +47,17 @@ const TradeForm = ({ onClose, action, orderData }) => {
           </button>
         </Col>
         {order === "buy" ? (
-          <BuyForm token={tk} order={order} users={users} onClose={onClose} />
+          <BuyForm
+            token={tk}
+            order={order}
+            users={users?.data}
+            onClose={onClose}
+          />
         ) : (
           <SellOrder
             token={tk}
             order={order}
-            users={users}
+            users={users?.data}
             onClose={onClose}
             orderData={orderData}
           />

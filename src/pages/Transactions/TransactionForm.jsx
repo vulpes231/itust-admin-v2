@@ -56,9 +56,21 @@ const TransactionForm = ({ mutation, onClose, currentTab }) => {
     return now.toISOString().slice(0, 16);
   };
 
+  // const formatDateTime = (date) => {
+  //   if (!date) return getCurrentDateTime();
+  //   return new Date(date).toISOString().slice(0, 16);
+  // };
+
   const formatDateTime = (date) => {
     if (!date) return getCurrentDateTime();
-    return new Date(date).toISOString().slice(0, 16);
+
+    const value = new Date(date);
+
+    if (Number.isNaN(value.getTime())) return "";
+
+    const offset = value.getTimezoneOffset() * 60000;
+
+    return new Date(value.getTime() - offset).toISOString().slice(0, 16);
   };
 
   const validation = useFormik({
@@ -93,7 +105,7 @@ const TransactionForm = ({ mutation, onClose, currentTab }) => {
         values.network = "bank";
       }
 
-      console.log(values);
+      // console.log(values);
       mutation.mutate(values);
     },
   });
@@ -120,13 +132,13 @@ const TransactionForm = ({ mutation, onClose, currentTab }) => {
   });
 
   const userOptions =
-    users?.map((user) => ({
+    users?.data?.map((user) => ({
       value: user._id,
       label: `${user.personalInfo.firstName} ${user.personalInfo.lastName} (${user.contactInfo.email})`,
       user,
     })) || [];
 
-  const selectedUser = users?.find(
+  const selectedUser = users?.data?.find(
     (user) => user._id === validation.values.userId,
   );
 
