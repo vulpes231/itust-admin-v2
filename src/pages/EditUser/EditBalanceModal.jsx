@@ -58,7 +58,9 @@ const EditBalanceModal = ({ isOpen, handleToggle, walletData }) => {
       }
       values.walletId = walletData._id;
 
-      mutation.mutate(values);
+      console.log(values);
+
+      // mutation.mutate(values);
     },
   });
 
@@ -209,9 +211,13 @@ const EditBalanceModal = ({ isOpen, handleToggle, walletData }) => {
                   const message = validation.values.message;
                   const isLocked = validation.values.locked;
 
-                  console.log(walletId, message, isLocked);
+                  // console.log(walletId, message, isLocked);
 
-                  lockMutation.mutate({ walletId, message, isLocked });
+                  const form = { walletId, message, isLocked };
+
+                  console.log("form data:", form);
+
+                  lockMutation.mutate(form);
                 }}
                 disabled={lockMutation.isPending}
               >

@@ -45,6 +45,16 @@ const Wallet = ({ validation }) => {
             name="usdtTrc"
           />
         </Col>
+        <Col md={6}>
+          <Label>USDC Wallet Address</Label>
+          <Input
+            type="text"
+            value={validation.values.usdcErc}
+            onChange={validation.handleChange}
+            onBlur={validation.handleBlur}
+            name="usdcErc"
+          />
+        </Col>
       </Row>
     </React.Fragment>
   );

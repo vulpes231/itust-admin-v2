@@ -14,6 +14,8 @@ const DeleteTransaction = ({ transactionId, handleToggle, isOpen, trnx }) => {
     onSuccess: () => {
       setTimeout(() => {
         deleteMutation.reset();
+        handleToggle();
+        window.location.reload();
       }, 2000);
     },
   });

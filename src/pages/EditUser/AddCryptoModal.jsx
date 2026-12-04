@@ -33,6 +33,7 @@ const AddCryptoModal = ({ handleToggle, isOpen, settings }) => {
       eth: settings?.cryptoWallets?.eth || "",
       usdtErc: settings?.cryptoWallets?.usdtErc || "",
       usdtTrc: settings?.cryptoWallets?.usdtTrc || "",
+      usdcErc: settings?.cryptoWallets?.usdcErc || "",
     },
     onSubmit: (values) => {
       const formData = { ...values, userId };
@@ -133,6 +134,18 @@ const AddCryptoModal = ({ handleToggle, isOpen, settings }) => {
                   value={validation.values.usdtTrc}
                   onBlur={validation.handleBlur}
                   name="usdtTrc"
+                />
+              </Col>
+            </Row>
+            <Row>
+              <Col>
+                <Label>USDC (BASE)</Label>
+                <Input
+                  type="text"
+                  onChange={validation.handleChange}
+                  value={validation.values.usdcErc}
+                  onBlur={validation.handleBlur}
+                  name="usdcErc"
                 />
               </Col>
             </Row>

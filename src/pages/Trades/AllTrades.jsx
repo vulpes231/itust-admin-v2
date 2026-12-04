@@ -317,9 +317,16 @@ const AllTrades = () => {
         accessorKey: "performance.totalReturn",
         enableColumnFilter: false,
         cell: (cell) => {
+          const extra = cell.row.original.extra;
           const totalReturn = Number(cell.getValue()) || 0;
 
-          return <div>{numeral(totalReturn).format("$0,0.00")}</div>;
+          const val = totalReturn - extra;
+
+          return (
+            <div className={val > 0 ? "text-success" : "text-danger"}>
+              {numeral(val).format("$0,0.00")}
+            </div>
+          );
         },
       },
       {

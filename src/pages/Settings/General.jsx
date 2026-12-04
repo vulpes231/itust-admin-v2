@@ -39,6 +39,7 @@ const General = ({ settings }) => {
       eth: settings?.cryptoWallets?.eth || "",
       usdtErc: settings?.cryptoWallets?.usdtErc || "",
       usdtTrc: settings?.cryptoWallets?.usdtTrc || "",
+      usdcErc: settings?.cryptoWallets?.usdcErc || "",
     },
     onSubmit: (values) => {
       console.log(values);
