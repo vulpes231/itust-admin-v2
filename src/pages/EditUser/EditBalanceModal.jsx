@@ -11,14 +11,20 @@ import {
   Row,
   Spinner,
 } from "reactstrap";
-import { updateWalletBalance, updateWalletLock } from "../../services/wallet";
+import {
+  updateMaxleverage,
+  updateWalletBalance,
+  updateWalletLock,
+} from "../../services/wallet";
 import ErrorToast from "../../Components/Common/ErrorToast";
 import SuccessToast from "../../Components/Common/SuccessToast";
 import { FaToggleOff, FaToggleOn } from "react-icons/fa";
 
 const EditBalanceModal = ({ isOpen, handleToggle, walletData }) => {
   const [error, setError] = useState("");
+  const [leverage, setLeverage] = useState("");
   const [editLock, setEditLock] = useState(false);
+  const [editLeverage, setEditLeverage] = useState(false);
 
   const mutation = useMutation({
     mutationFn: updateWalletBalance,
@@ -33,6 +39,17 @@ const EditBalanceModal = ({ isOpen, handleToggle, walletData }) => {
 
   const lockMutation = useMutation({
     mutationFn: updateWalletLock,
+    onError: (err) => setError(err.message),
+    onSuccess: () => {
+      setTimeout(() => {
+        handleToggle();
+        window.location.reload();
+      }, 2000);
+    },
+  });
+
+  const leverageMutation = useMutation({
+    mutationFn: updateMaxleverage,
     onError: (err) => setError(err.message),
     onSuccess: () => {
       setTimeout(() => {
@@ -75,6 +92,12 @@ const EditBalanceModal = ({ isOpen, handleToggle, walletData }) => {
 
   // console.log(walletData);
 
+  useEffect(() => {
+    if (editLeverage) {
+      setLeverage(walletData?.maxLeverage?.toString() || "");
+    }
+  }, [editLeverage, walletData?.maxLeverage]);
+
   return (
     <Modal centered isOpen={isOpen} toggle={handleToggle}>
       <ModalHeader toggle={handleToggle}>
@@ -93,7 +116,7 @@ const EditBalanceModal = ({ isOpen, handleToggle, walletData }) => {
             Available:{" "}
             <b> {numeral(walletData?.balance?.available).format("$0,0.00")}</b>
           </span>
-          <div>
+          <div className="d-flex gap-2">
             <button
               type="button"
               onClick={() => setEditLock(!editLock)}
@@ -101,8 +124,49 @@ const EditBalanceModal = ({ isOpen, handleToggle, walletData }) => {
             >
               {!editLock ? "Show" : "Hide"} Lock Setting
             </button>
+            <button
+              type="button"
+              onClick={() => setEditLeverage(!editLeverage)}
+              className="btn btn-sm btn-secondary"
+            >
+              Edit Maximum Leverage
+            </button>
           </div>
         </div>
+
+        {editLeverage && (
+          <div className="p-2 d-flex flex-column">
+            <hr />
+            <div>
+              <Label>Maximum Leverage</Label>
+              <Input
+                type="text"
+                onChange={(e) => setLeverage(e.target.value)}
+                value={leverage}
+                name="leverage"
+              />
+            </div>
+            <div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+
+                  const data = { walletId: walletData?._id, leverage };
+                  // console.log(data);
+
+                  leverageMutation.mutate(data);
+                }}
+                className="btn btn-secondary mt-2 d-flex align-items-center gap-2"
+              >
+                {" "}
+                {leverageMutation.isPending && <Spinner size={"sm"} />} Save
+              </button>
+            </div>
+            <hr />
+          </div>
+        )}
+
         <form
           action=""
           onSubmit={(e) => {
@@ -247,6 +311,14 @@ const EditBalanceModal = ({ isOpen, handleToggle, walletData }) => {
           isOpen={lockMutation.isSuccess}
           msg={`${walletData?.slug} lock updated.`}
           onClose={() => lockMutation.reset()}
+        />
+      )}
+
+      {leverageMutation.isSuccess && (
+        <SuccessToast
+          isOpen={leverageMutation.isSuccess}
+          msg={`maximum leverage updated.`}
+          onClose={() => leverageMutation.reset()}
         />
       )}
     </Modal>

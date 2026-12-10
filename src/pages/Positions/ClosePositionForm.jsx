@@ -9,7 +9,7 @@ const ClosePositionForm = ({ isOpen, handleClose, rowData }) => {
         <h3>Close Position</h3>
       </ModalHeader>
       <ModalBody>
-        <SellForm rowData={rowData} />
+        <SellForm rowData={rowData} onClose={handleClose} />
       </ModalBody>
     </Modal>
   );

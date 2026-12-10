@@ -21,3 +21,13 @@ export async function updateWalletLock(formData) {
     throw Error(errMsg);
   }
 }
+
+export async function updateMaxleverage(formData) {
+  try {
+    const response = await api.put("/managewallet", formData);
+    return response.data;
+  } catch (error) {
+    const errMsg = error || error?.message;
+    throw Error(errMsg);
+  }
+}

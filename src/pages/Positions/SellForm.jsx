@@ -10,7 +10,7 @@ import { BsToggle2Off, BsToggle2On } from "react-icons/bs";
 import { capitalize } from "lodash";
 import { getAccessToken } from "../../helpers/api_helper";
 
-const SellForm = ({ rowData }) => {
+const SellForm = ({ rowData, onClose }) => {
   // console.log(rowData);
   const [error, setError] = useState("");
   const hasAutoSelectedRef = useRef(false);
@@ -242,7 +242,11 @@ const SellForm = ({ rowData }) => {
             ) : null}
             Close Trade
           </button>
-          <button type="button" className="btn btn-danger">
+          <button
+            onClick={() => onClose()}
+            type="button"
+            className="btn btn-danger"
+          >
             Cancel
           </button>
         </div>
