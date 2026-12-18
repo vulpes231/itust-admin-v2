@@ -1,13 +1,10 @@
-import React, { useEffect, useState } from "react";
-import { useFormik } from "formik";
-import { useMutation } from "@tanstack/react-query";
-import { MdToggleOff, MdToggleOn } from "react-icons/md";
-import { Card, Col, Input, Label, Row, Spinner } from "reactstrap";
+import React, { useState } from "react";
+import { Card, Col } from "reactstrap";
 import { FiEdit } from "react-icons/fi";
-import { updateUserTier } from "../../services/tier";
 import UpdateTier from "./UpdateTier";
+import ManageTier from "./ManageTier";
 
-const AccountTier = ({ tiers, tierInfo }) => {
+const AccountTier = ({ tiers, tierInfo, userId }) => {
   const [selectedTier, setSelectedTier] = useState("");
   const [editTierModal, setEditTierModal] = useState(false);
 
@@ -89,6 +86,9 @@ const AccountTier = ({ tiers, tierInfo }) => {
             </tbody>
           </table>
         </div>
+      </Col>
+      <Col>
+        <ManageTier userId={userId} />
       </Col>
 
       {editTierModal && (

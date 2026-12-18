@@ -53,3 +53,28 @@ export const updateUserTier = async (formData) => {
     throw Error(errMsg);
   }
 };
+
+export const resetUserTier = async (formData) => {
+  const { userId } = formData;
+  try {
+    const response = await api.create(`/managetier/user/${userId}`, formData);
+    return response.data;
+  } catch (error) {
+    const errMsg = error.response?.data?.message || error?.message;
+    throw Error(errMsg);
+  }
+};
+
+export const getUserTierInfo = async (formData) => {
+  const { userId } = formData;
+
+  try {
+    const response = await api.get(`/managetier/user/${userId}`);
+
+    console.log(response);
+    return response.data;
+  } catch (error) {
+    const errMsg = error.response?.data?.message || error?.message;
+    throw Error(errMsg);
+  }
+};
