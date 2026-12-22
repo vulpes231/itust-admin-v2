@@ -17,6 +17,7 @@ import ApproveAddressOptions from "./ApproveAddressOptions";
 import EditBalanceModal from "./EditBalanceModal";
 
 import { FiEdit } from "react-icons/fi";
+import ManageBank from "./ManageBank";
 
 const Profile = ({ user, accounts }) => {
   // useEffect(() => {
@@ -294,6 +295,7 @@ const Profile = ({ user, accounts }) => {
           <hr />
           <h4>Contact Address Verification</h4>
           <ApproveAddressOptions user={user} />
+          <ManageBank user={user} />
         </div>
       </Col>
       {approveVerification.isSuccess && (

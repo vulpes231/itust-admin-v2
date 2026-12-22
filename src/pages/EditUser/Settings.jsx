@@ -11,7 +11,7 @@ import SuccessToast from "../../Components/Common/SuccessToast";
 import { MdToggleOff, MdToggleOn } from "react-icons/md";
 import ManageConnection from "./ManageConnection";
 
-const Settings = ({ settings }) => {
+const Settings = ({ settings, isBankLocked }) => {
   const { userId } = useParams();
   const [error, setError] = useState("");
 

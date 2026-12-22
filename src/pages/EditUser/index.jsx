@@ -110,7 +110,10 @@ const EditUser = () => {
 
           <Row>
             <Col>
-              <Settings settings={userInfo?.settings} />
+              <Settings
+                settings={userInfo?.settings}
+                isBankLocked={userInfo?.isBankingLocked}
+              />
             </Col>
           </Row>
           <Row>

@@ -71,7 +71,7 @@ export const getUserTierInfo = async (formData) => {
   try {
     const response = await api.get(`/managetier/user/${userId}`);
 
-    console.log(response);
+    // console.log(response);
     return response.data;
   } catch (error) {
     const errMsg = error.response?.data?.message || error?.message;
