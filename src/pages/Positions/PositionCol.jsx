@@ -48,6 +48,18 @@ const Roi = ({ total, extra }) => {
   );
 };
 
+const Overall = ({ total }) => {
+  const parsedTotal = Number(total);
+
+  const roi = Number.isFinite(parsedTotal) ? parsedTotal : 0;
+
+  return (
+    <span className={roi < 0 ? "text-danger" : "text-success"}>
+      {numeral(roi).format("$0,0.00")}
+    </span>
+  );
+};
+
 const Price = (cell) => {
   return (
     <React.Fragment>
@@ -105,4 +117,5 @@ export {
   Amount,
   Extra,
   Leverage,
+  Overall,
 };

@@ -20,6 +20,7 @@ import {
   Amount,
   Leverage,
   Extra,
+  Overall,
 } from "./PositionCol";
 
 import Select from "react-select";
@@ -240,6 +241,17 @@ const AllPositions = ({ positions }) => {
         },
       },
       {
+        header: "P&L",
+        accessorKey: "performance.totalReturn",
+        enableColumnFilter: false,
+        cell: (cell) => {
+          const totalReturn = cell.row.original.performance.totalReturn;
+          const extra = cell.row.original.performance.extra;
+
+          return <Overall total={totalReturn} />;
+        },
+      },
+      {
         header: "Total Return",
         accessorKey: "performance.totalReturn",
         enableColumnFilter: false,
@@ -250,6 +262,7 @@ const AllPositions = ({ positions }) => {
           return <Roi total={totalReturn} extra={extra} />;
         },
       },
+
       {
         header: "Extra Profit",
         accessorKey: "performance.extra",

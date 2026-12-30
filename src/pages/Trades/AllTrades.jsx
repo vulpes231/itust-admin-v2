@@ -313,7 +313,7 @@ const AllTrades = () => {
         ),
       },
       {
-        header: "Total Return",
+        header: "P&L",
         accessorKey: "performance.totalReturn",
         enableColumnFilter: false,
         cell: (cell) => {
@@ -321,6 +321,23 @@ const AllTrades = () => {
           const totalReturn = Number(cell.getValue()) || 0;
 
           const val = totalReturn - extra;
+
+          return (
+            <div className={val > 0 ? "text-success" : "text-danger"}>
+              {numeral(val).format("$0,0.00")}
+            </div>
+          );
+        },
+      },
+      {
+        header: "Total Return",
+        accessorKey: "performance.totalReturn",
+        enableColumnFilter: false,
+        cell: (cell) => {
+          const extra = cell.row.original.extra;
+          const totalReturn = Number(cell.getValue()) || 0;
+
+          const val = totalReturn;
 
           return (
             <div className={val > 0 ? "text-success" : "text-danger"}>
