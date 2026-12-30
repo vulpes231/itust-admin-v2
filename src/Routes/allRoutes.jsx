@@ -21,6 +21,7 @@ import {
   Transactions,
   UserPlans,
   Users,
+  Welcome,
 } from "../pages";
 
 const authProtectedRoutes = [
@@ -44,7 +45,7 @@ const authProtectedRoutes = [
 const publicRoutes = [
   { path: "/logout", component: <Logout /> },
   { path: "/login", component: <Login /> },
-  { path: "/", component: <Login /> },
+  { path: "/", component: <Welcome /> },
   { path: "/forgot-password", component: <ForgetPasswordPage /> },
 ];
 

@@ -2,6 +2,7 @@ import Admins from "./Admins";
 import Articles from "./Articles";
 import Assets from "./Assets";
 import EditUser from "./EditUser";
+import Welcome from "./Landing";
 import Plans from "./Plans";
 import Positions from "./Positions";
 import SavingsAccount from "./Savings";
@@ -29,4 +30,5 @@ export {
   Assets,
   Tier,
   UserPlans,
+  Welcome,
 };
