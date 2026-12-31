@@ -2,17 +2,39 @@ import { APIClient } from "../helpers/api_helper";
 
 const api = new APIClient();
 
-export async function getAllPositions(queryData) {
-  const { sortBy } = queryData;
+export async function getAllPositions(queryData = {}) {
+  const {
+    page = 1,
+    limit = 10,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    search = "",
+    status = "",
+    walletName = "",
+    userId = "",
+  } = queryData;
 
   try {
     const res = await api.get("/manageposition/", {
-      params: { sortBy },
+      params: {
+        page,
+        limit,
+        sortBy,
+        sortOrder,
+        search,
+        status,
+        walletName,
+        userId,
+      },
     });
 
-    return res.data;
+    // console.log(res);
+
+    return res;
   } catch (error) {
-    throw error;
+    const errMsg = error.response?.data?.message || error.message;
+
+    throw new Error(errMsg);
   }
 }
 

@@ -1,8 +1,7 @@
-// import React, { useEffect, useMemo, useState } from "react";
-
 import React, { useEffect, useMemo, useState, useCallback } from "react";
+
 import { Link, useNavigate } from "react-router-dom";
-import Select from "react-select";
+import AsyncSelect from "react-select/async";
 
 import {
   Button,
@@ -33,16 +32,12 @@ const AllTrades = () => {
   const navigate = useNavigate();
   const token = getAccessToken();
 
-  // Fetch users for the user filter
-  const { data: usersResponse } = useQuery({
-    queryKey: ["users"],
-    queryFn: getAllUsers,
-    enabled: !!token,
-  });
+  // User filter state
+  const [userFilter, setUserFilter] = useState(
+    () => sessionStorage.getItem("currentUserFilter") || "",
+  );
 
-  const users = Array.isArray(usersResponse)
-    ? usersResponse
-    : usersResponse?.data || [];
+  const [selectedUserOption, setSelectedUserOption] = useState(null);
 
   // Persisted filters
   const [statusFilter, setStatusFilter] = useState(
@@ -51,10 +46,6 @@ const AllTrades = () => {
 
   const [acctFilter, setAcctFilter] = useState(
     () => sessionStorage.getItem("currentTradeAccountFilter") || "all",
-  );
-
-  const [userFilter, setUserFilter] = useState(
-    () => sessionStorage.getItem("currentUserFilter") || "",
   );
 
   // Server-side table query parameters
@@ -73,16 +64,33 @@ const AllTrades = () => {
   const [showModal, setShowModal] = useState(false);
   const [createTradeModal, setCreateTradeModal] = useState(false);
 
-  // Build user filter options
-  const userOptions = useMemo(() => {
-    return users.map((user) => ({
-      value: user._id,
-      label: `${user?.personalInfo?.username || "Unknown User"}${
-        user?.contactInfo?.email ? ` - ${user.contactInfo.email}` : ""
-      }`,
-    }));
-  }, [users]);
+  // Server-side user search
+  const loadUserOptions = useCallback(
+    async (search) => {
+      if (!token) return [];
 
+      try {
+        const response = await getAllUsers({
+          page: 1,
+          limit: 20,
+          search: search.trim(),
+        });
+
+        const users = response?.data || [];
+
+        return users.map((user) => ({
+          value: user._id,
+          label: `${user?.personalInfo?.username || "Unknown User"}${
+            user?.contactInfo?.email ? ` - ${user.contactInfo.email}` : ""
+          }`,
+        }));
+      } catch (error) {
+        console.error("Failed to search users:", error);
+        return [];
+      }
+    },
+    [token],
+  );
   // Persist filters
   useEffect(() => {
     sessionStorage.setItem("currentTradeStatusFilter", statusFilter);
@@ -108,8 +116,6 @@ const AllTrades = () => {
     enabled: !!token,
     placeholderData: (previousData) => previousData,
   });
-
-  // console.log(tradesResponse);
 
   const trades = tradesResponse?.data || [];
   const pagination = tradesResponse?.pagination;
@@ -173,9 +179,14 @@ const AllTrades = () => {
     setQueryParams((prev) => ({ ...prev, page: 1 }));
   };
 
-  const handleUserChange = (value) => {
-    setUserFilter(value);
-    setQueryParams((prev) => ({ ...prev, page: 1 }));
+  const handleUserChange = (option) => {
+    setSelectedUserOption(option);
+    setUserFilter(option?.value || "");
+
+    setQueryParams((prev) => ({
+      ...prev,
+      page: 1,
+    }));
   };
 
   // Modal handlers
@@ -317,9 +328,8 @@ const AllTrades = () => {
         accessorKey: "performance.totalReturn",
         enableColumnFilter: false,
         cell: (cell) => {
-          const extra = cell.row.original.extra;
+          const extra = Number(cell.row.original.extra) || 0;
           const totalReturn = Number(cell.getValue()) || 0;
-
           const val = totalReturn - extra;
 
           return (
@@ -334,14 +344,11 @@ const AllTrades = () => {
         accessorKey: "performance.totalReturn",
         enableColumnFilter: false,
         cell: (cell) => {
-          const extra = cell.row.original.extra;
           const totalReturn = Number(cell.getValue()) || 0;
 
-          const val = totalReturn;
-
           return (
-            <div className={val > 0 ? "text-success" : "text-danger"}>
-              {numeral(val).format("$0,0.00")}
+            <div className={totalReturn > 0 ? "text-success" : "text-danger"}>
+              {numeral(totalReturn).format("$0,0.00")}
             </div>
           );
         },
@@ -416,16 +423,17 @@ const AllTrades = () => {
           <CardBody>
             <Row className="g-3 align-items-center pb-4">
               <Col lg={4} md={12}>
-                <Select
-                  options={userOptions}
+                <AsyncSelect
+                  cacheOptions
+                  defaultOptions
                   isClearable
                   isSearchable
                   placeholder="Search user..."
-                  value={
-                    userOptions.find((option) => option.value === userFilter) ||
-                    null
-                  }
-                  onChange={(option) => handleUserChange(option?.value || "")}
+                  loadingMessage={() => "Searching users..."}
+                  noOptionsMessage={() => "No users found"}
+                  loadOptions={loadUserOptions}
+                  value={selectedUserOption}
+                  onChange={handleUserChange}
                 />
               </Col>
 
@@ -466,6 +474,8 @@ const AllTrades = () => {
                     setStatusFilter("all");
                     setAcctFilter("all");
                     setUserFilter("");
+                    setSelectedUserOption(null);
+
                     setQueryParams((prev) => ({
                       ...prev,
                       page: 1,
@@ -491,7 +501,7 @@ const AllTrades = () => {
             <TableContainer
               columns={columns}
               data={trades}
-              isGlobalFilter
+              isGlobalFilter={false}
               isAddUserList={false}
               customPageSize={queryParams.limit}
               className="custom-header-css"

@@ -7,13 +7,14 @@ export async function getAllTrades(params = {}) {
     const res = await api.get("/managetrade", {
       params: {
         page: params.page || 1,
-        limit: params.limit || 10,
+        limit: params.limit || 50,
         sortBy: params.sortBy || "createdAt",
         sortOrder: params.sortOrder || "desc",
+        search: params.search || "",
         status: params.status || "",
+        assetType: params.assetType || "",
         walletName: params.walletName || "",
         userId: params.userId || "",
-        search: params.search || "",
       },
     });
 

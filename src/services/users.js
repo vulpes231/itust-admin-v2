@@ -23,6 +23,16 @@ export async function getAllUsers(params = {}) {
   }
 }
 
+export async function fetchMyUsers() {
+  try {
+    const res = await api.get("/manageuser/all-users");
+    return res.data;
+  } catch (error) {
+    const errMsg = error.response?.data?.message || error?.message;
+    throw Error(errMsg);
+  }
+}
+
 export async function getPendingConnections() {
   try {
     const res = await api.get("/manageuser/settings");

@@ -34,12 +34,10 @@ const OrderValue = (cell) => {
 };
 
 const Roi = ({ total, extra }) => {
-  const parsedTotal = Number(total);
-  const parsedExtra = Number(extra);
+  const parsedTotal = Number(total) || 0;
+  const parsedExtra = Number(extra) || 0;
 
-  const roi =
-    (Number.isFinite(parsedTotal) ? parsedTotal : 0) -
-    (Number.isFinite(parsedExtra) ? parsedExtra : 0);
+  const roi = parsedTotal - parsedExtra;
 
   return (
     <span className={roi < 0 ? "text-danger" : "text-success"}>
@@ -49,9 +47,7 @@ const Roi = ({ total, extra }) => {
 };
 
 const Overall = ({ total }) => {
-  const parsedTotal = Number(total);
-
-  const roi = Number.isFinite(parsedTotal) ? parsedTotal : 0;
+  const roi = Number(total) || 0;
 
   return (
     <span className={roi < 0 ? "text-danger" : "text-success"}>
