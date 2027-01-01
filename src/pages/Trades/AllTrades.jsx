@@ -341,7 +341,7 @@ const AllTrades = () => {
       },
       {
         header: "Total Return",
-        accessorKey: "performance.totalReturn",
+        accessorKey: "performance.totalReturnPercent",
         enableColumnFilter: false,
         cell: (cell) => {
           const totalReturn = Number(cell.getValue()) || 0;

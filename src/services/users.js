@@ -3,23 +3,33 @@ import { APIClient } from "../helpers/api_helper";
 const api = new APIClient();
 
 export async function getAllUsers(params = {}) {
+  const {
+    page = 1,
+    limit = 20,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+    search = "",
+  } = params;
+
   try {
     const res = await api.get("/manageuser", {
       params: {
-        page: params.page || 1,
-        limit: params.limit || 10,
-        sort_by: params.sortBy || "createdAt",
-        sort_order: params.sortOrder || "desc",
-        search: params.search || "",
+        page,
+        limit,
+        sort_by: sortBy,
+        sort_order: sortOrder,
+        search: search.trim(),
       },
     });
 
-    // console.log(res.pagination);
-
-    return { data: res.data, pagination: res.pagination };
+    return {
+      data: res.data,
+      pagination: res.pagination,
+    };
   } catch (error) {
-    const errMsg = error.response?.data?.message || error?.message;
-    throw Error(errMsg);
+    const errMsg = error.response?.data?.message || error.message;
+
+    throw new Error(errMsg);
   }
 }
 

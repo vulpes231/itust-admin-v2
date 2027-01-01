@@ -1,5 +1,5 @@
 import { useFormik } from "formik";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { getUserAccounts } from "../../services/account";
 import { searchAsset } from "../../services/asset";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -9,8 +9,10 @@ import { Button, Col, Input, Label, Row, Spinner } from "reactstrap";
 import numeral from "numeral";
 import { BsToggle2Off, BsToggle2On } from "react-icons/bs";
 import { capitalize } from "lodash";
-import { getUserInfo } from "../../services/users";
-import Select from "react-select";
+import { getAllUsers, getUserInfo } from "../../services/users";
+import AsyncSelect from "react-select/async";
+
+getAllUsers;
 
 function useDebounce(value, delay = 500) {
   const [debouncedValue, setDebouncedValue] = React.useState(value);
@@ -26,7 +28,7 @@ function useDebounce(value, delay = 500) {
   return debouncedValue;
 }
 
-const BuyForm = ({ order, token, users, onClose }) => {
+const BuyForm = ({ order, token, onClose }) => {
   const [assetSearch, setAssetSearch] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
   const [error, setError] = useState("");
@@ -54,12 +56,36 @@ const BuyForm = ({ order, token, users, onClose }) => {
     },
   });
 
-  const userOptions =
-    users?.map((user) => ({
-      value: user._id,
-      label: `${user.personalInfo.firstName} ${user.personalInfo.lastName} (${user.contactInfo.email})`,
-      user,
-    })) || [];
+  const [selectedUserOption, setSelectedUserOption] = useState(null);
+
+  const loadUserOptions = useCallback(
+    async (search) => {
+      if (!token) return [];
+
+      try {
+        const response = await getAllUsers({
+          page: 1,
+          limit: 20,
+          search: search || "",
+        });
+
+        const users = Array.isArray(response?.data) ? response.data : [];
+
+        return users.map((user) => ({
+          value: user._id,
+          label: `${user?.personalInfo?.firstName || ""} ${
+            user?.personalInfo?.lastName || ""
+          }${
+            user?.contactInfo?.email ? ` (${user.contactInfo.email})` : ""
+          }`.trim(),
+        }));
+      } catch (error) {
+        console.error("Failed to search users:", error);
+        return [];
+      }
+    },
+    [token],
+  );
 
   let selectedAcct, selectedPlan;
   // console.log(order);
@@ -182,33 +208,35 @@ const BuyForm = ({ order, token, users, onClose }) => {
     }
   }, [error]);
 
-  const handleUserChange = (e) => {
-    const userId = e.target.value;
-    validation.setFieldValue("userId", userId);
-    validation.setFieldValue("walletId", "");
-    setAssetSearch(""); // Reset asset search
-    validation.setFieldValue("assetId", "");
-    hasAutoSelectedRef.current = false;
-  };
-
   return (
     <div className="mb-3 mt-3">
       <Row className="mb-3">
         <Col>
           <Label>User</Label>
 
-          <Select
-            options={userOptions}
+          <AsyncSelect
+            cacheOptions
+            defaultOptions
             isClearable
+            isSearchable
+            loadOptions={loadUserOptions}
             placeholder="Search user..."
-            value={
-              userOptions.find(
-                (option) => option.value === validation.values.userId,
-              ) || null
-            }
-            onChange={(option) =>
-              validation.setFieldValue("userId", option?.value || "")
-            }
+            value={selectedUserOption}
+            onChange={(option) => {
+              setSelectedUserOption(option);
+
+              validation.setFieldValue("userId", option?.value || "");
+
+              validation.setFieldValue("walletId", "");
+              validation.setFieldValue("planId", "");
+              validation.setFieldValue("assetId", "");
+
+              setAssetSearch("");
+              setSearchQuery("");
+              setShowDropdown(false);
+
+              hasAutoSelectedRef.current = false;
+            }}
           />
         </Col>
       </Row>
